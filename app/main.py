@@ -71,7 +71,7 @@ async def add_process_time_and_log(request: Request, call_next):
     response = await call_next(request)
     process_time = time.perf_counter() - start_time
     response.headers["X-Process-Time"] = f"{process_time:.4f}s"
-    if request.url.path == "/" or request.url.path.startswith("/static/"):
+    if request.url.path in {"/", "/docs", "/redoc", "/openapi.json"} or request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     logger.info(
         "%s %s completed in %.4fs with status %d",

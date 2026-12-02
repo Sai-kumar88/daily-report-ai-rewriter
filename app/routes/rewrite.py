@@ -1,6 +1,6 @@
 import logging
 from typing import Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 
 from app.services.rewrite_service import (
@@ -121,7 +121,52 @@ class RewriteResponse(BaseModel):
     },
 )
 async def rewrite_daily_report(
-    request: RewriteRequest,
+    request: RewriteRequest = Body(
+        ...,
+        openapi_examples={
+            "normal": {
+                "summary": "1. Normal Rewrite (Default)",
+                "description": "Rewrites the daily report into a clear, professional sentence.",
+                "value": {
+                    "description": "fixed bug in login page where user cant click submit button",
+                    "mode": "normal",
+                },
+            },
+            "precise": {
+                "summary": "2. Precise",
+                "description": "Produces a short, crisp, direct sentence.",
+                "value": {
+                    "description": "fixed bug in login page where user cant click submit button",
+                    "mode": "precise",
+                },
+            },
+            "bullet_points": {
+                "summary": "3. Bullet Points",
+                "description": "Expands the input into structured bullet points.",
+                "value": {
+                    "description": "fixed bug in login page where user cant click submit button",
+                    "mode": "bullet_points",
+                },
+            },
+            "elaborate": {
+                "summary": "4. Elaborate Description",
+                "description": "Expands the input into a detailed, multi-sentence description.",
+                "value": {
+                    "description": "fixed bug in login page where user cant click submit button",
+                    "mode": "elaborate",
+                },
+            },
+            "other": {
+                "summary": "5. Other (Combine Previous & Additional Content)",
+                "description": "Combines previous report text with additional follow-up content.",
+                "value": {
+                    "description": "fixed bug in login page where user cant click submit button",
+                    "mode": "other",
+                    "additional_content": "also updated the team on slack",
+                },
+            },
+        },
+    ),
     service: RewriteService = Depends(get_rewrite_service),
 ) -> RewriteResponse:
     """Handles daily report rewrite requests."""

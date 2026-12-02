@@ -198,6 +198,16 @@ async def test_openapi_and_docs_available():
         assert "/api/rewrite-daily-report" in schema["paths"]
         assert "/health" in schema["paths"]
 
+        post_body = schema["paths"]["/api/rewrite-daily-report"]["post"]["requestBody"]["content"]["application/json"]
+        assert set(post_body["examples"].keys()) == {"normal", "precise", "bullet_points", "elaborate", "other"}
+        assert schema["components"]["schemas"]["RewriteMode"]["enum"] == [
+            "normal",
+            "precise",
+            "bullet_points",
+            "elaborate",
+            "other",
+        ]
+
 
 @pytest.mark.asyncio
 async def test_root_serves_frontend():

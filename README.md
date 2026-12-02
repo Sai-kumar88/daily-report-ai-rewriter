@@ -136,8 +136,8 @@ When you start Uvicorn, visit any of the following URLs in your browser:
 
 ### 🎨 Frontend UI Highlights
 - **Clean White Interface:** Modern, distraction-free aesthetic with crisp typography and subtle borders.
-- **Single-Box Workflow:** Type your daily report sentence in one place; click **Rewrite** to transform it directly in-place into professional English.
-- **One-Click Copy & Undo:** Instant clipboard copying and an Undo button to revert to the original text at any time.
+- **Four Rewrite Formats Dropdown:** Choose between **Normal Rewrite (Default)**, **Precise**, **Bullet Points**, and **Elaborate Description**.
+- **Output-Only Display & One-Click Copy:** Displays only the generated description or bullet points cleanly with instant clipboard copying.
 - **Live Character Validation:** Dynamic counter (`0 / 2000`) enforcing length boundaries.
 - **Ambiguity Notice:** Displays helpful clarification guidance if the input is too vague or ambiguous.
 - **Keyboard Shortcuts:** Press `Ctrl + Enter` (or `Cmd + Enter`) to rewrite immediately from the keyboard.
@@ -174,7 +174,7 @@ curl -X GET "http://127.0.0.1:8080/health"
 
 ### 2. Rewrite Daily Report (`POST /api/rewrite-daily-report`)
 
-Rewrites the employee's raw daily report description into professional English.
+Rewrites the employee's raw daily report description into professional English using the selected format (`normal`, `precise`, `bullet_points`, or `elaborate`). Defaults to `normal` if `mode` is omitted.
 
 - **Method:** `POST`
 - **URL:** `http://127.0.0.1:8080/api/rewrite-daily-report`
@@ -187,14 +187,14 @@ Rewrites the employee's raw daily report description into professional English.
 Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/rewrite-daily-report" `
   -Method Post `
   -ContentType "application/json" `
-  -Body '{"description": "fixed bug in login page where user cant click submit button"}'
+  -Body '{"description": "fixed bug in login page where user cant click submit button", "mode": "normal"}'
 ```
 
 **cURL:**
 ```bash
 curl -X POST "http://127.0.0.1:8080/api/rewrite-daily-report" \
   -H "Content-Type: application/json" \
-  -d '{"description": "fixed bug in login page where user cant click submit button"}'
+  -d '{"description": "fixed bug in login page where user cant click submit button", "mode": "normal"}'
 ```
 
 **Response (`200 OK`):**
@@ -202,6 +202,7 @@ curl -X POST "http://127.0.0.1:8080/api/rewrite-daily-report" \
 {
   "original": "fixed bug in login page where user cant click submit button",
   "rewritten": "Resolved an issue on the login page that prevented users from clicking the submit button.",
+  "mode": "normal",
   "status": "success"
 }
 ```

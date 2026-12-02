@@ -8,6 +8,7 @@ from app.services.rewrite_service import (
     AIAuthenticationError,
     AITimeoutError,
     AIUpstreamError,
+    RewriteMode,
     RewriteService,
     get_rewrite_service,
 )
@@ -220,5 +221,168 @@ async def test_static_assets_available():
         js_res = await client.get("/static/app.js")
         assert js_res.status_code == 200
         assert "reportInput" in js_res.text
+        assert "additionalInput" in js_res.text
+        assert "rewriteMode" in js_res.text
+        assert "copyBtn" in js_res.text
+        assert "undoBtn" in js_res.text
+
+
+@pytest.mark.asyncio
+async def test_frontend_contains_rewrite_dropdown_options():
+    """Test that the HTML UI includes all five rewrite dropdown options in single-box mode."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/")
+        assert response.status_code == 200
+        html = response.text
+        assert 'id="rewriteMode"' in html
+        assert 'id="additionalInput"' in html
+        assert 'id="reportOutput"' not in html
+        assert "Normal Rewrite (Default)" in html
+        assert "Precise" in html
+        assert "Bullet Points" in html
+        assert "Elaborate Description" in html
+        assert "Other" in html
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("extra_payload", [{}, {"mode": None}, {"mode": ""}])
+async def test_rewrite_defaults_to_normal_mode(mock_service, extra_payload):
+    """Test that omitting mode or passing null/empty falls back to Normal Rewrite."""
+    mock_service.rewrite_daily_report.return_value = (
+        "Resolved the login page submission issue.",
+        "success",
+    )
+    app.dependency_overrides[get_rewrite_service] = lambda: mock_service
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        payload = {"description": "fixed login submit issue", **extra_payload}
+        response = await client.post("/api/rewrite-daily-report", json=payload)
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["mode"] == "normal"
+        assert data["status"] == "success"
+        mock_service.rewrite_daily_report.assert_awaited_once_with(
+            "fixed login submit issue",
+            mode=RewriteMode.NORMAL,
+        )
+
+    app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("mode_value", "expected_enum", "sample_output"),
+    [
+        ("normal", RewriteMode.NORMAL, "Resolved the login page issue affecting form submission."),
+        ("precise", RewriteMode.PRECISE, "Fixed the login page submit button bug."),
+        (
+            "bullet_points",
+            RewriteMode.BULLET_POINTS,
+            "- Investigated the login page submission failure\n- Fixed the submit button click issue",
+        ),
+        (
+            "elaborate",
+            RewriteMode.ELABORATE,
+            "Addressed an issue on the login page that prevented users from clicking the submit button. Verified the interaction flow to restore normal form submission.",
+        ),
+    ],
+)
+async def test_rewrite_with_all_modes(mock_service, mode_value, expected_enum, sample_output):
+    """Test POST /api/rewrite-daily-report with each of the four rewrite modes."""
+    mock_service.rewrite_daily_report.return_value = (sample_output, "success")
+    app.dependency_overrides[get_rewrite_service] = lambda: mock_service
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        payload = {
+            "description": "fixed bug in login page where user cant click submit button",
+            "mode": mode_value,
+        }
+        response = await client.post("/api/rewrite-daily-report", json=payload)
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["mode"] == mode_value
+        assert data["rewritten"] == sample_output
+        assert data["status"] == "success"
+        mock_service.rewrite_daily_report.assert_awaited_once_with(
+            "fixed bug in login page where user cant click submit button",
+            mode=expected_enum,
+        )
+
+    app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_rewrite_invalid_mode():
+    """Test validation error when an unsupported rewrite mode is provided."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            "/api/rewrite-daily-report",
+            json={"description": "fixed login bug", "mode": "unsupported_mode"},
+        )
+        assert response.status_code == 422
+        data = response.json()
+        assert data["error"] == "Validation Error"
+
+
+@pytest.mark.asyncio
+async def test_rewrite_with_other_mode_and_additional_content(mock_service):
+    """Test POST /api/rewrite-daily-report with 'other' mode and additional_content."""
+    combined_output = (
+        "Resolved BBHS fee module issues raised by the team and coordinated deployment verification."
+    )
+    mock_service.rewrite_daily_report.return_value = (combined_output, "success")
+    app.dependency_overrides[get_rewrite_service] = lambda: mock_service
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        payload = {
+            "description": "Worked on resolving BBHS fee module issues raised by the team.",
+            "mode": "other",
+            "additional_content": "coordinated deployment verification",
+        }
+        response = await client.post("/api/rewrite-daily-report", json=payload)
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["mode"] == "other"
+        assert data["rewritten"] == combined_output
+        assert data["status"] == "success"
+        mock_service.rewrite_daily_report.assert_awaited_once_with(
+            "Worked on resolving BBHS fee module issues raised by the team.",
+            mode=RewriteMode.OTHER,
+            additional_content="coordinated deployment verification",
+        )
+
+    app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_rewrite_whitespace_additional_content_ignored(mock_service):
+    """Test that whitespace-only additional_content normalizes to None."""
+    mock_service.rewrite_daily_report.return_value = ("Resolved the login issue.", "success")
+    app.dependency_overrides[get_rewrite_service] = lambda: mock_service
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        payload = {
+            "description": "fixed login issue",
+            "mode": "other",
+            "additional_content": "    ",
+        }
+        response = await client.post("/api/rewrite-daily-report", json=payload)
+
+        assert response.status_code == 200
+        mock_service.rewrite_daily_report.assert_awaited_once_with(
+            "fixed login issue",
+            mode=RewriteMode.OTHER,
+        )
+
+    app.dependency_overrides.clear()
 
 

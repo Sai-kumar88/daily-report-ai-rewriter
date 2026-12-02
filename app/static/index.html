@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daily Report AI</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=5.0.0">
 </head>
 <body>
 
@@ -20,14 +20,13 @@
   <!-- Main Container -->
   <main>
     <div class="single-card">
-      <!-- Status Notice -->
+      <!-- Error / Clarification Notice -->
       <div id="statusNotice" class="status-notice">
         <span id="statusIcon"></span>
         <span id="statusText"></span>
-        <button type="button" id="undoBtn" class="btn-undo" style="display:none;">Undo</button>
       </div>
 
-      <!-- Single Sentence Area -->
+      <!-- Single Sentence / Output Box -->
       <div class="textarea-wrapper">
         <textarea
           id="reportInput"
@@ -40,15 +39,43 @@
         </div>
       </div>
 
-      <!-- Action Buttons -->
+      <!-- Additional Content Box (Visible when "Other" is selected) -->
+      <div id="additionalInputWrapper" class="textarea-wrapper additional-wrapper" style="display:none;">
+        <label for="additionalInput" class="field-label">Additional content to add to previous report</label>
+        <textarea
+          id="additionalInput"
+          class="additional-textarea"
+          placeholder="Enter additional details or follow-up content to combine with the text above..."
+          spellcheck="true"
+        ></textarea>
+        <div class="textarea-footer">
+          <span class="hint">Click <strong>Rewrite</strong> to combine with previous content</span>
+          <span id="additionalCharCounter">0 / 2000</span>
+        </div>
+      </div>
+
+      <!-- Action Controls -->
       <div class="action-bar">
         <div class="action-left">
+          <div class="select-wrapper">
+            <label for="rewriteMode" class="sr-only">Rewrite Format</label>
+            <select id="rewriteMode" class="mode-select" aria-label="Rewrite Format">
+              <option value="normal" selected>Normal Rewrite (Default)</option>
+              <option value="precise">Precise</option>
+              <option value="bullet_points">Bullet Points</option>
+              <option value="elaborate">Elaborate Description</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
           <button type="button" id="rewriteBtn" class="btn btn-primary" disabled>
             <div id="btnSpinner" class="spinner"></div>
             <span id="btnText">Rewrite</span>
           </button>
           <button type="button" id="copyBtn" class="btn btn-secondary" style="display:none;">
             Copy
+          </button>
+          <button type="button" id="undoBtn" class="btn btn-text" style="display:none;">
+            Undo
           </button>
         </div>
         <div class="action-right">
@@ -60,6 +87,6 @@
     </div>
   </main>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=5.0.0"></script>
 </body>
 </html>
